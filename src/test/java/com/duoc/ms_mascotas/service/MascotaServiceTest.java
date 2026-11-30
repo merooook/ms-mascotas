@@ -847,6 +847,71 @@ public class MascotaServiceTest {
 		verify(eventos).publicar(eq(MascotaService.TIPO_EVENTO_MASCOTA_RETIRADA), any(Object.class), eq("mascota-1"));
 	}
 
+	// ---------- stream de zonas calientes (Kinesis): suma al aprobar, descuenta al dejar de estar activo ----------
+
+	@Test
+	void aprobarCuentaLaMascotaEnElStreamDeZonas() {
+		mascota.setEstadoModeracion(EstadoModeracion.PENDIENTE);
+		when(mascotaRepository.findById("mascota-1")).thenReturn(Optional.of(mascota));
+		when(mascotaRepository.save(any(Mascota.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		mascotaService.aprobarMascota("mascota-1", "admin-1");
+
+		verify(eventos).publicarZonaAlta(eq(MascotaService.TIPO_EVENTO_MASCOTA_REPORTADA), any(Mascota.class));
+		verify(eventos, never()).publicarZonaBaja(any(), any(Mascota.class));
+	}
+
+	@Test
+	void rechazarDescuentaLaMascotaDelStreamDeZonas() {
+		mascota.setEstadoModeracion(EstadoModeracion.PENDIENTE);
+		when(mascotaRepository.findById("mascota-1")).thenReturn(Optional.of(mascota));
+		when(mascotaRepository.save(any(Mascota.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		mascotaService.rechazarMascota("mascota-1", "admin-1");
+
+		verify(eventos).publicarZonaBaja(eq(MascotaService.TIPO_EVENTO_MASCOTA_RETIRADA), any(Mascota.class));
+		verify(eventos, never()).publicarZonaAlta(any(), any(Mascota.class));
+	}
+
+	@Test
+	void editarElContenidoPublicoDeUnReporteAprobadoLoDescuentaDelStreamDeZonas() {
+		aprobadaConZona();
+		when(fotografiaService.esPermitida(eq("mascotas/foto-nueva"), any())).thenReturn(true);
+
+		mascotaService.actualizarMascota("mascota-1", new ActualizarMascotaDTO(null, null, "mascotas/foto-nueva", null, null), "usuario-1");
+
+		verify(eventos).publicarZonaBaja(eq(MascotaService.TIPO_EVENTO_MASCOTA_RETIRADA), any(Mascota.class));
+	}
+
+	@Test
+	void reunificarDescuentaDelStreamDeZonasAunqueNoHayaCorreo() {
+		// la mascota del setUp() no trae emailContacto: el evento de SNS se omite, el del stream no
+		when(mascotaRepository.findById("mascota-1")).thenReturn(Optional.of(mascota));
+		when(mascotaRepository.save(any(Mascota.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		mascotaService.cambiarEstado("mascota-1", Estado.REUNIFICADO, "usuario-1");
+
+		verify(eventos).publicarZonaBaja(eq(MascotaService.TIPO_EVENTO_MASCOTA_REUNIFICADA), any(Mascota.class));
+	}
+
+	@Test
+	void eliminarDescuentaDelStreamDeZonas() {
+		when(mascotaRepository.findById("mascota-1")).thenReturn(Optional.of(mascota));
+
+		mascotaService.eliminarMascota("mascota-1", "usuario-1");
+
+		verify(eventos).publicarZonaBaja(eq(MascotaService.TIPO_EVENTO_MASCOTA_ELIMINADA), any(Mascota.class));
+	}
+
+	@Test
+	void eliminarComoAdministradorTambienDescuentaDelStreamDeZonas() {
+		when(mascotaRepository.findById("mascota-1")).thenReturn(Optional.of(mascota));
+
+		mascotaService.eliminarComoAdministrador("mascota-1", "admin-1");
+
+		verify(eventos).publicarZonaBaja(eq(MascotaService.TIPO_EVENTO_MASCOTA_ELIMINADA), any(Mascota.class));
+	}
+
 	@Test
 	void editarSinCambiarElContenidoPublicoNoPublicaNada() {
 		aprobadaConZona();

@@ -13,6 +13,11 @@ public interface EventoPendienteRepository extends MongoRepository<EventoPendien
     /* los más viejos primero: se conserva el orden en que ocurrieron los cambios */
     List<EventoPendiente> findByDescartadoFalseAndProximoIntentoLessThanEqualOrderByCreadoEnAsc(Instant ahora, Pageable pagina);
 
+    /* orden de los eventos de zona de una misma mascota: no se publica uno nuevo ni uno posterior mientras haya otro esperando */
+    boolean existsByDestinoAndMascotaIdAndDescartadoFalse(String destino, String mascotaId);
+
+    boolean existsByDestinoAndMascotaIdAndDescartadoFalseAndCreadoEnBefore(String destino, String mascotaId, Instant antes);
+
     long countByDescartadoFalse();
 
     long countByDescartadoTrue();

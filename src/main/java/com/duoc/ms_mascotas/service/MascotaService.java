@@ -130,6 +130,9 @@ public class MascotaService {
     // Se publica al APROBAR (ms-alertas crea entonces la alerta de zona, radio 1,5 km). Solo si hay ubicación:
     // sin lat/lng ms-alertas no tiene con qué crearla.
     private void publicarMascotaReportada(Mascota mascota) {
+        // Stream de zonas calientes: cuenta la mascota en su celda (independiente de la alerta de ms-alertas)
+        eventos.publicarZonaAlta(TIPO_EVENTO_MASCOTA_REPORTADA, mascota);
+
         if (mascota.getUbicacion() == null) {
             log.debug("Mascota sin ubicación, no se publica evento de alerta: idMascota={}", mascota.getIdMascota());
             return;
@@ -147,6 +150,9 @@ public class MascotaService {
     // encontró si era ENCONTRADO) — cada reporte se notifica a sí mismo, sin
     // cruzarse con el otro. Sin correo guardado, no hay a quién avisar.
     private void publicarMascotaReunificada(Mascota mascota) {
+        // Stream de zonas calientes: la descuenta de su celda, tenga o no correo guardado
+        eventos.publicarZonaBaja(TIPO_EVENTO_MASCOTA_REUNIFICADA, mascota);
+
         if (mascota.getEmailContacto() == null || mascota.getEmailContacto().isBlank()) {
             log.debug("Mascota sin emailContacto, no se publica evento de reunificacion: idMascota={}", mascota.getIdMascota());
             return;
@@ -454,6 +460,7 @@ public class MascotaService {
      */
     private void limpiarDatosAsociados(Mascota mascota) {
         borrarFotoSiNadieLaUsa(mascota.getFotografia(), mascota.getIdMascota());
+        eventos.publicarZonaBaja(TIPO_EVENTO_MASCOTA_ELIMINADA, mascota); // stream de zonas calientes
         publicarSinFallar(TIPO_EVENTO_MASCOTA_ELIMINADA, new MascotaEliminadaEvento(mascota.getIdMascota()),
                 mascota.getIdMascota());
     }
@@ -473,6 +480,7 @@ public class MascotaService {
     }
 
     private void publicarMascotaRetirada(Mascota mascota) {
+        eventos.publicarZonaBaja(TIPO_EVENTO_MASCOTA_RETIRADA, mascota); // stream de zonas calientes
         publicarSinFallar(TIPO_EVENTO_MASCOTA_RETIRADA, new MascotaRetiradaEvento(mascota.getIdMascota()),
                 mascota.getIdMascota());
     }
