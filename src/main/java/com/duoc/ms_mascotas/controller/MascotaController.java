@@ -27,12 +27,15 @@ import com.duoc.ms_mascotas.DTO.CambiarEstadoDTO;
 import com.duoc.ms_mascotas.DTO.ConfirmarReunificacionDTO;
 import com.duoc.ms_mascotas.DTO.CrearMascotaDTO;
 import com.duoc.ms_mascotas.DTO.MascotaResponseDTO;
+import com.duoc.ms_mascotas.DTO.ZonaCalienteResponseDTO;
 import com.duoc.ms_mascotas.model.Estado;
 import com.duoc.ms_mascotas.service.MascotaService;
 import com.duoc.ms_mascotas.service.MascotaService.ResultadoConfirmacion;
 import com.duoc.ms_mascotas.service.S3Service;
+import com.duoc.ms_mascotas.service.ZonaCalienteService;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 /*
@@ -49,6 +52,7 @@ public class MascotaController {
     private final MascotaService mascotaService;
     private final S3Service s3Service;
     private final TokenInterno tokenInterno;
+    private final ZonaCalienteService zonaCalienteService;
     @Qualifier("limiteReportes")
     private final LimitadorUso limiteReportes;
     @Qualifier("limiteSubidas")
@@ -153,5 +157,12 @@ public class MascotaController {
             @PathVariable String id) {
         mascotaService.eliminarMascota(id, sub(jwt));
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/zonas-calientes")
+    public ResponseEntity<List<ZonaCalienteResponseDTO>> obtenerZonasCalientes(
+            @RequestParam(required = false) Estado tipoReporte,
+            @RequestParam(required = false) Long umbral) {
+        return ResponseEntity.ok(zonaCalienteService.obtenerZonasCalientes(tipoReporte, umbral));
     }
 }

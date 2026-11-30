@@ -57,7 +57,6 @@ import com.duoc.ms_mascotas.service.S3Service;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-		"MONGODB_URI=mongodb://localhost:27017/mascotas_db",
 		"internal.api-token=" + MascotaControllerTest.TOKEN_INTERNO
 })
 public class MascotaControllerTest {
@@ -507,4 +506,5 @@ public class MascotaControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.message").value("La imagen debe pesar entre 1 byte y 5 MB"));
 	}
+
 }
