@@ -7,8 +7,6 @@ cognito:
   client-id: test-client-id
 
 spring:
-  mongodb:
-    uri: mongodb://localhost:27017/mascotas_test
   security:
     oauth2:
       resourceserver:

@@ -1,7 +1,5 @@
 package com.duoc.ms_mascotas.model;
 
-import java.time.LocalDateTime;
-
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -10,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+// La Lambda mantiene un documento por celda: el _id es la celda geohash y lleva un contador por tipo de reporte.
 @Document(collection = "zonas_calientes")
 @Data
 @NoArgsConstructor
@@ -20,11 +19,7 @@ public class ZonaCaliente {
     @Id
     private String id;
 
-    private String geohash;
+    private Long perdidas;
 
-    private Estado tipoReporte;
-
-    private Long conteo;
-
-    private LocalDateTime fechaActualizacion;
+    private Long encontradas;
 }

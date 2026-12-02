@@ -1,5 +1,6 @@
 package com.duoc.ms_mascotas.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -15,29 +16,25 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ZonaCalienteService {
 
+    private static final long UMBRAL_MINIMO_DEFAULT = 1L;
+
     private final ZonaCalienteRepository repository;
 
-    private static final Long UMBRAL_MINIMO_DEFAULT = 1L;
-
     public List<ZonaCalienteResponseDTO> obtenerZonasCalientes(Estado tipoReporte, Long umbral) {
-        if (umbral == null || umbral <= 0) {
-            umbral = UMBRAL_MINIMO_DEFAULT;
+        long minimo = (umbral == null || umbral <= 0) ? UMBRAL_MINIMO_DEFAULT : umbral;
+
+        List<ZonaCalienteResponseDTO> resultado = new ArrayList<>();
+        for (ZonaCaliente zona : repository.findConAlMenos(minimo)) {
+            agregar(resultado, zona.getId(), Estado.EXTRAVIADO, zona.getPerdidas(), tipoReporte, minimo);
+            agregar(resultado, zona.getId(), Estado.ENCONTRADO, zona.getEncontradas(), tipoReporte, minimo);
         }
+        return resultado;
+    }
 
-        List<ZonaCaliente> zonas;
-
-        if (tipoReporte != null) {
-            zonas = repository.findByTipoReporteAndContteoGreaterThanOrEqual(tipoReporte, umbral);
-        } else {
-            zonas = repository.findByContteoGreaterThanOrEqual(umbral);
+    private void agregar(List<ZonaCalienteResponseDTO> resultado, String geohash, Estado tipo, Long conteo,
+            Estado filtro, long minimo) {
+        if ((filtro == null || filtro == tipo) && conteo != null && conteo >= minimo) {
+            resultado.add(ZonaCalienteResponseDTO.builder().geohash(geohash).tipoReporte(tipo).conteo(conteo).build());
         }
-
-        return zonas.stream()
-                .map(zona -> ZonaCalienteResponseDTO.builder()
-                        .geohash(zona.getGeohash())
-                        .tipoReporte(zona.getTipoReporte())
-                        .conteo(zona.getConteo())
-                        .build())
-                .toList();
     }
 }

@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -40,6 +41,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.duoc.ms_mascotas.DTO.ActualizarMascotaDTO;
 import com.duoc.ms_mascotas.DTO.CrearMascotaDTO;
 import com.duoc.ms_mascotas.DTO.MascotaResponseDTO;
+import com.duoc.ms_mascotas.DTO.ZonaCalienteResponseDTO;
 import com.duoc.ms_mascotas.exception.AccesoDenegadoException;
 import com.duoc.ms_mascotas.exception.RecursoNoEncontradoException;
 import com.duoc.ms_mascotas.model.Estado;
@@ -47,6 +49,7 @@ import com.duoc.ms_mascotas.model.Mascota;
 import com.duoc.ms_mascotas.service.MascotaService;
 import com.duoc.ms_mascotas.service.MascotaService.ResultadoConfirmacion;
 import com.duoc.ms_mascotas.service.S3Service;
+import com.duoc.ms_mascotas.service.ZonaCalienteService;
 
 /*
  * Pruebas de los endpoints con la cadena de seguridad REAL (SecurityConfig, validación, manejo de errores) y los
@@ -57,6 +60,7 @@ import com.duoc.ms_mascotas.service.S3Service;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
+		"MONGODB_URI=mongodb://localhost:27017/mascotas_db",
 		"internal.api-token=" + MascotaControllerTest.TOKEN_INTERNO
 })
 public class MascotaControllerTest {
@@ -75,6 +79,9 @@ public class MascotaControllerTest {
 
 	@MockitoBean
 	private S3Service s3Service;
+
+	@MockitoBean
+	private ZonaCalienteService zonaCalienteService;
 
 	private RequestPostProcessor usuario(String sub) {
 		return jwt().jwt(j -> j.subject(sub));
@@ -507,4 +514,46 @@ public class MascotaControllerTest {
 				.andExpect(jsonPath("$.message").value("La imagen debe pesar entre 1 byte y 5 MB"));
 	}
 
+	// ---------- zonas calientes ----------
+
+	@Test
+	void zonasCalientesSinFiltrosLlamaAlServicioConNulos() throws Exception {
+		when(zonaCalienteService.obtenerZonasCalientes(isNull(), isNull())).thenReturn(List.of());
+
+		mockMvc.perform(get("/mascotas/zonas-calientes").with(usuario("sub-a")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$").isArray())
+				.andExpect(jsonPath("$").isEmpty());
+	}
+
+	@Test
+	void zonasCalientesPasaElTipoYElUmbralAlServicio() throws Exception {
+		when(zonaCalienteService.obtenerZonasCalientes(Estado.ENCONTRADO, 3L))
+				.thenReturn(List.of(ZonaCalienteResponseDTO.builder().geohash("c23nb1").tipoReporte(Estado.ENCONTRADO).conteo(3L).build()));
+
+		mockMvc.perform(get("/mascotas/zonas-calientes?tipoReporte=ENCONTRADO&umbral=3").with(usuario("sub-a")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].geohash").value("c23nb1"))
+				.andExpect(jsonPath("$[0].tipoReporte").value("ENCONTRADO"))
+				.andExpect(jsonPath("$[0].conteo").value(3));
+	}
+
+	@Test
+	void zonasCalientesSoloExponeGeohashTipoYConteo() throws Exception {
+		when(zonaCalienteService.obtenerZonasCalientes(isNull(), isNull()))
+				.thenReturn(List.of(ZonaCalienteResponseDTO.builder().geohash("c23nb1").tipoReporte(Estado.EXTRAVIADO).conteo(5L).build()));
+
+		mockMvc.perform(get("/mascotas/zonas-calientes").with(usuario("sub-a")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].length()").value(3))
+				.andExpect(jsonPath("$[0].latitud").doesNotExist())
+				.andExpect(jsonPath("$[0].longitud").doesNotExist());
+	}
+
+	@Test
+	void zonasCalientesConTipoInvalidoDevuelve400() throws Exception {
+		mockMvc.perform(get("/mascotas/zonas-calientes?tipoReporte=GATO").with(usuario("sub-a")))
+				.andExpect(status().isBadRequest());
+		verifyNoInteractions(zonaCalienteService);
+	}
 }
