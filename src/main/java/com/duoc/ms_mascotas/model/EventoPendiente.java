@@ -12,10 +12,11 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Evento que no se pudo publicar en SNS (caída, credenciales vencidas del lab...) y se reintenta después. Sin
- * esto un evento perdido dejaba el reporte sin alerta, o una alerta activa y el correo de cierre sin enviar, para
- * siempre. No contiene datos personales: solo el tipo de evento y el JSON (ids, coordenadas o correo del reporte
- * para "mascota.reunificada"), y se borra al publicarse.
+ * Evento que no se pudo publicar en SNS o en el stream de Kinesis (caída, credenciales vencidas del lab...) y se
+ * reintenta después. Sin esto un evento perdido dejaba el reporte sin alerta, o una alerta activa y el correo de
+ * cierre sin enviar, para siempre. No contiene datos personales: solo el tipo de evento y el JSON (ids, coordenadas
+ * o correo del reporte para "mascota.reunificada"; los eventos de Kinesis nunca llevan correo), y se borra al
+ * publicarse.
  */
 @Document(collection = "eventos_pendientes")
 @Data
@@ -29,6 +30,8 @@ public class EventoPendiente {
     private String tipoEvento;
     private String mascotaId;
     private String payloadJson;
+    /* a dónde va el evento: "KINESIS" o null (SNS; así quedan los documentos anteriores a este campo) */
+    private String destino;
     private int intentos;
     private Instant creadoEn;
     @Indexed

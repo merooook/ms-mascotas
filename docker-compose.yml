@@ -27,6 +27,8 @@ services:
       AWS_REGION: us-east-1
       AWS_ENDPOINT_OVERRIDE: http://ms-alertas-localstack:4566
       AWS_SNS_TOPIC_ARN: arn:aws:sns:us-east-1:000000000000:sanos-eventos
+      # Stream de Kinesis de zonas calientes. Vacío (lo normal en local, LocalStack no lo crea) = no publica nada.
+      AWS_KINESIS_STREAM_NAME: ${AWS_KINESIS_STREAM_NAME:-}
     ports:
       # solo accesible desde esta maquina: los demas servicios llegan por la red de Docker.
       # Publicado en 0.0.0.0 cualquiera de la red podia llamar al servicio directamente.
